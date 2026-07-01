@@ -1,0 +1,39 @@
+# One-command full stack. `docker compose up` -> API on :8000, console on :3000.
+# The app runs on an in-memory store by default (no keys, no DB). The postgres/redis
+# services are for the production configuration and live behind the `prod` profile.
+services:
+  api:
+    build: ./backend
+    environment:
+      SOC_PROVIDER: "mock" # set to "openai" + OPENAI_API_KEY for the real Agents SDK path
+      SOC_WEB_ORIGIN: "http://localhost:3000"
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8000"
+    environment:
+      NEXT_PUBLIC_API_URL: "http://localhost:8000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: soc
+      POSTGRES_PASSWORD: soc
+      POSTGRES_DB: soc
+    ports:
+      - "5432:5432"
+    profiles: ["prod"]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    profiles: ["prod"]
